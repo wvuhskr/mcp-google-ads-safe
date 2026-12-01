@@ -1,5 +1,7 @@
 # Google Ads MCP Safe
 
+<!-- mcp-name: io.github.wvuhskr/mcp-google-ads-safe -->
+
 A Google Ads MCP server that lets an AI assistant change your account, with the brakes built into the server instead of the prompt.
 
 MCP (Model Context Protocol) is the standard that lets assistants like Claude, Codex, or Cursor call tools. Most Google Ads MCP servers are either read-only (Google's own is, on purpose) or hand the assistant raw write access and hope for the best. This one sits in the middle: 64 tools that cover research, reporting, and account changes across Search, Performance Max, and Demand Gen, where every change has to pass a set of checks the assistant cannot talk its way around.
@@ -145,7 +147,7 @@ Live evidence is uneven and documented per tool. All reporting and lookup tools 
 
 ## Status
 
-Version 2.0.0. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu and macOS across Python 3.12, 3.13, and 3.14. Windows has not been tested.
+Version 2.0.1. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu and macOS across Python 3.12, 3.13, and 3.14. Windows has not been tested.
 
 Upgrading from 1.x: report answers changed shape (readable rows plus `account` and `provenance` blocks; `run_gaql(raw=True)` returns the old rows), and `health_check` returns different keys. See the [changelog](CHANGELOG.md).
 
