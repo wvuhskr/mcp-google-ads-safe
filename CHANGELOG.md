@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1 - 2026-12-01
+
+- Listed in the official MCP Registry as `io.github.wvuhskr/mcp-google-ads-safe`: a
+  `server.json` entry and the ownership line the registry reads from the README. No
+  code changes.
+
 ## 2.0.0 - 2026-11-19
 
 Agency-ready and built for marketers. Breaking changes are marked.
