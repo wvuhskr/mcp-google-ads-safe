@@ -141,13 +141,13 @@ Details and every environment variable: [configuration](docs/configuration.md).
 
 ## Test coverage and live evidence
 
-Every one of the 4,001 tests runs offline against a fake Google Ads API. CI runs them on every push on Ubuntu across Python 3.12, 3.13, and 3.14, and on macOS with Python 3.14. That proves the request shapes, the safety logic, and the refusal paths. It does not prove Google accepts a given operation on your account.
+Every one of the 4,001 tests runs offline against a fake Google Ads API. CI runs them on every push on Ubuntu across Python 3.12, 3.13, and 3.14, and on macOS with Python 3.14 (advisory: a macOS job GitHub cannot start does not fail the run). That proves the request shapes, the safety logic, and the refusal paths. It does not prove Google accepts a given operation on your account.
 
 Live evidence is uneven and documented per tool. All reporting and lookup tools have been run against a real account. A subset of writes (budget, name, target CPA / ROAS, ad-group CPC, ad-group pause / enable, exact-match keywords, Manual CPC campaign and ad-group creation) has been applied to a real account and read back. Most of the Performance Max, Demand Gen, asset, conversion, and recommendation writes have offline tests only. The [evidence matrix](docs/offline-capability-matrix.md) says which is which. Read it before enabling writes for anything you would not want to fix by hand.
 
 ## Status
 
-Version 2.0.1. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu across Python 3.12, 3.13, and 3.14 and on macOS with Python 3.14. Windows has not been tested.
+Version 2.0.1. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu across Python 3.12, 3.13, and 3.14 and on macOS with Python 3.14 (advisory). Windows has not been tested.
 
 Upgrading from 1.x: report answers changed shape (readable rows plus `account` and `provenance` blocks; `run_gaql(raw=True)` returns the old rows), and `health_check` returns different keys. See the [changelog](CHANGELOG.md).
 

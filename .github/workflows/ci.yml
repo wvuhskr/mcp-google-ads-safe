@@ -11,14 +11,16 @@ permissions:
 jobs:
   test:
     runs-on: ${{ matrix.os }}
+    # Advisory on macOS: a Mac job that GitHub never starts (or that fails) does not
+    # fail the run. Linux results still gate every change.
+    continue-on-error: ${{ matrix.os == 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
         python-version: ["3.12", "3.13", "3.14"]
-        # GitHub's macOS runners are often short on capacity, and a job that never
-        # gets a machine fails the whole run. Mac runs only the newest Python;
-        # Linux still covers every supported version.
+        # GitHub's macOS runners are often short on capacity. Mac runs only the
+        # newest Python; Linux still covers every supported version.
         exclude:
           - os: macos-latest
             python-version: "3.12"
