@@ -16,6 +16,14 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest]
         python-version: ["3.12", "3.13", "3.14"]
+        # GitHub's macOS runners are often short on capacity, and a job that never
+        # gets a machine fails the whole run. Mac runs only the newest Python;
+        # Linux still covers every supported version.
+        exclude:
+          - os: macos-latest
+            python-version: "3.12"
+          - os: macos-latest
+            python-version: "3.13"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
