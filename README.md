@@ -147,7 +147,7 @@ Live evidence is uneven and documented per tool. All reporting and lookup tools 
 
 ## Status
 
-Version 2.0.1. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu across Python 3.12, 3.13, and 3.14 and on macOS with Python 3.14 (advisory). Windows has not been tested.
+Version 2.0.2. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu across Python 3.12, 3.13, and 3.14 and on macOS with Python 3.14 (advisory). Windows has not been tested.
 
 Upgrading from 1.x: report answers changed shape (readable rows plus `account` and `provenance` blocks; `run_gaql(raw=True)` returns the old rows), and `health_check` returns different keys. See the [changelog](CHANGELOG.md).
 

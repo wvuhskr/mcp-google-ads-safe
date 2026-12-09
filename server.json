@@ -7,12 +7,12 @@
     "url": "https://github.com/wvuhskr/mcp-google-ads-safe",
     "source": "github"
   },
-  "version": "2.0.1",
+  "version": "2.0.2",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "mcp-google-ads-safe",
-      "version": "2.0.1",
+      "version": "2.0.2",
       "transport": { "type": "stdio" },
       "environmentVariables": [
         {
