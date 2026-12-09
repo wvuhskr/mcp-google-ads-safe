@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.2 - 2026-12-09
+
+- `setup` now writes the full path to `uvx` into the Claude Desktop configuration it
+  prints. Claude Desktop, opened from the Dock, does not search `~/.local/bin`, where the
+  uv installer puts `uvx`, so the bare command could fail to start. Falls back to `uvx`
+  when it cannot be found.
+
 ## 2.0.1 - 2026-12-01
 
 - Listed in the official MCP Registry as `io.github.wvuhskr/mcp-google-ads-safe`: a
