@@ -6,6 +6,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 
 import yaml
 
@@ -60,10 +61,16 @@ def _client_json(ask):
         _existing_file, "No file at that path. Try again.")
 
 
+def _uvx() -> str:
+    """uvx's full path. Apps opened from the Dock (Claude Desktop) do not search
+    ~/.local/bin, where the uv installer puts it, so a bare "uvx" fails to start there."""
+    return shutil.which("uvx") or "uvx"
+
+
 def _config_text(profile: str) -> str:
     env = {"GOOGLE_ADS_YAML": profile, "GOOGLE_ADS_READ_SCOPE": "manager"}
     block = {"mcpServers": {"google-ads-safe": {
-        "command": "uvx", "args": ["--from", _SOURCE, "mcp-google-ads-safe"], "env": env}}}
+        "command": _uvx(), "args": ["--from", _SOURCE, "mcp-google-ads-safe"], "env": env}}}
     flags = " ".join("-e " + shlex.quote(f"{key}={value}") for key, value in env.items())
     return "\n".join([
         "",

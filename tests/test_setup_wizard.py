@@ -37,7 +37,8 @@ def wiz(monkeypatch, tmp_path):
     return state
 
 
-def test_setup_collects_three_answers_and_runs_the_existing_sign_in(wiz, capsys):
+def test_setup_collects_three_answers_and_runs_the_existing_sign_in(wiz, capsys, monkeypatch):
+    monkeypatch.setattr(setup_wizard.shutil, "which", lambda name: "/opt/uv/bin/" + name)
     target = wiz["home"] / "ads" / "google-ads.yaml"
     assert wiz["run"](str(wiz["client_json"]), "123-456-7890", str(target)) == 0
     assert wiz["calls"] == [["--client-secrets", str(wiz["client_json"]), "--profile",
@@ -46,7 +47,7 @@ def test_setup_collects_three_answers_and_runs_the_existing_sign_in(wiz, capsys)
     block = json.loads(out[out.index('{\n  "mcpServers"'):out.index("\n}\n") + 2])
     entry = block["mcpServers"]["google-ads-safe"]
     assert entry["env"] == {"GOOGLE_ADS_YAML": str(target), "GOOGLE_ADS_READ_SCOPE": "manager"}
-    assert entry["command"] == "uvx" and "mcp-google-ads-safe" in entry["args"]
+    assert entry["command"] == "/opt/uv/bin/uvx" and "mcp-google-ads-safe" in entry["args"]
     assert "GOOGLE_ADS_ENABLE_WRITES" not in out.split("To allow changes later")[0]
     assert "claude mcp add" in out and "find_accounts" in out
 
@@ -189,3 +190,10 @@ def test_publish_workflow_tests_and_checks_the_tag_before_building():
     text = (pathlib.Path(__file__).resolve().parents[1] / ".github/workflows/publish.yml").read_text()
     assert text.index("pytest") < text.index("python -m build") < text.index("gh-action-pypi-publish")
     assert "GITHUB_REF_NAME" in text and text.index("GITHUB_REF_NAME") < text.index("python -m build")
+
+
+def test_desktop_config_falls_back_to_bare_uvx_when_it_cannot_be_found(monkeypatch):
+    monkeypatch.setattr(setup_wizard.shutil, "which", lambda name: None)
+    out = setup_wizard._config_text("/p/google-ads.yaml")
+    block = json.loads(out[out.index('{\n  "mcpServers"'):out.index("\n}\n") + 2])
+    assert block["mcpServers"]["google-ads-safe"]["command"] == "uvx"
