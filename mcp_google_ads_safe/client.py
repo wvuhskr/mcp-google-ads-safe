@@ -465,7 +465,7 @@ _CREATE_FIELDS = {
     "CampaignCriterion": {"campaign", "negative", "keyword.text", "keyword.match_type",
                           "ad_schedule.day_of_week", "ad_schedule.start_hour",
                           "ad_schedule.start_minute", "ad_schedule.end_hour",
-                          "ad_schedule.end_minute", "location.geo_target_constant", "language.language_constant"},
+                          "ad_schedule.end_minute", "location.geo_target_constant"},
     "AdGroupCriterion": {"ad_group", "negative", "status", "keyword.text", "keyword.match_type"},
     "Asset": {"resource_name", "final_urls", "sitelink_asset.link_text",
               "sitelink_asset.description1", "sitelink_asset.description2",
@@ -646,7 +646,7 @@ def validate_mutation_operation(op, customer_id, temporary_context=None):
         if entity in {"CampaignBudget", "Campaign", "AdGroup"}:
             _validate_entity_create(entity, values, cid, temporary_context)
             return
-        if sum(key in values for key in ("keyword", "ad_schedule", "location", "language")) != 1:
+        if sum(key in values for key in ("keyword", "ad_schedule", "location")) != 1:
             raise RailViolation("create requires exactly one criterion type", code="BAD_FIELD")
         if "negative" in values and not isinstance(values["negative"], bool):
             raise RailViolation("negative must be a boolean", code="BAD_FIELD")
@@ -663,11 +663,6 @@ def validate_mutation_operation(op, customer_id, temporary_context=None):
             if not isinstance(geo, str) or not re.fullmatch(r"geoTargetConstants/[0-9]+", geo):
                 raise RailViolation("malformed geo target constant", code="BAD_RESOURCE")
             numeric_id(geo.split("/")[1])
-
-        if "language" in values:
-            language = values["language"].get("language_constant")
-            if not isinstance(language, str) or not re.fullmatch(r"languageConstants/[1-9][0-9]*", language):
-                raise RailViolation("malformed language constant", code="BAD_RESOURCE")
 
 
 def _build_mutate_operation(c, op, temporary_context=None):
@@ -2326,21 +2321,18 @@ def validate_mutation_plan(plan):
     if budget in context and (campaign not in context or budget_consumers != 1):
         raise RailViolation("new dedicated budget must have exactly one new campaign consumer")
     if budget in context:
-        targets = {'location': set(), 'language': set()}
-        if len(plan.operations) < 4:
-            raise RailViolation("new Search campaign requires locations and languages")
+        targets = set()
         for op in plan.operations[2:]:
             values = op.operation.get('create', {})
-            kind = 'location' if 'location' in values else 'language'
             if (op.service != 'CampaignCriterionService' or values.get('campaign') != campaign
-                    or values.get('negative') is not False or kind not in values):
-                raise RailViolation("new campaign batch permits only its positive locations and languages")
-            constant = next(iter(values[kind].values()))
-            if constant in targets[kind]:
+                    or values.get('negative') is not False or 'location' not in values):
+                raise RailViolation("new campaign batch permits only its positive locations")
+            constant = values['location']['geo_target_constant']
+            if constant in targets:
                 raise RailViolation("duplicate campaign target")
-            targets[kind].add(constant)
-        if any(not 1 <= len(values) <= 100 for values in targets.values()):
-            raise RailViolation("new campaign requires 1 to 100 locations and languages each")
+            targets.add(constant)
+        if not 1 <= len(targets) <= 100:
+            raise RailViolation("new campaign requires 1 to 100 locations")
     if asset_consumers:
         if any(count != 1 for count in asset_consumers.values()):
             raise RailViolation('each new asset must have exactly one target link')
@@ -2500,12 +2492,11 @@ def creation_parent(cid, campaign_id):
     return state
 
 
-def creation_state(cid, name, geo_ids=None, language_ids=None, campaign_id=None):
+def creation_state(cid, name, geo_ids=None, campaign_id=None):
     state = {'account': _creation_account(cid)}
     if campaign_id is None:
         state.update(collisions=_creation_collisions(cid, 'campaign', name) + _creation_collisions(cid, 'campaign_budget', name),
-                     locations=_creation_constants(cid, 'geo_target_constant', geo_ids),
-                     languages=_creation_constants(cid, 'language_constant', language_ids))
+                     locations=_creation_constants(cid, 'geo_target_constant', geo_ids))
     else:
         parent = creation_parent(cid, campaign_id)
         state.update(parent=parent, strategy=effective_strategy(cid, campaign_id),

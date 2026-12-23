@@ -1855,7 +1855,6 @@ class DraftCampaignIntent:
     daily_budget: object
     bidding_strategy: str
     geo_target_ids: list[str]
-    language_ids: list[str]
     contains_eu_political_advertising: bool
     target_cpa: object = None
     target_roas: object = None
@@ -1964,7 +1963,7 @@ def _compile_creation(intent):
     operations, checks = [], []
     if campaign:
         budget_micros = _checked_money_micros(_amount(intent.daily_budget, check_budget))
-        geo_ids, language_ids = _creation_ids(intent.geo_target_ids), _creation_ids(intent.language_ids)
+        geo_ids = _creation_ids(intent.geo_target_ids)
         if type(intent.contains_eu_political_advertising) is not bool:
             raise RailViolation("political declaration must be an explicit boolean")
         strategies = {'MANUAL_CPC': 'manual_cpc', 'MAXIMIZE_CONVERSIONS': 'maximize_conversions',
@@ -1981,7 +1980,7 @@ def _compile_creation(intent):
             if strategy != 'maximize_conversion_value':
                 raise RailViolation("target ROAS only applies to Maximize Conversion Value")
             params['target_roas'] = float(_amount(intent.target_roas, check_roas))
-        state = client.creation_state(cid, name, geo_ids, language_ids)
+        state = client.creation_state(cid, name, geo_ids)
         budget_rn, campaign_rn = client.creation_paths(cid)
         budget = {'resource_name': budget_rn, 'amount_micros': budget_micros,
                   'explicitly_shared': False, 'period': 'DAILY', 'delivery_method': 'STANDARD'}
@@ -1999,19 +1998,20 @@ def _compile_creation(intent):
              'expected': {key: value for key, value in operations[1].operation['create'].items()
                           if key not in {'resource_name', 'campaign_budget', strategy}},
              'strategy': intent.bidding_strategy, 'strategy_parameters': params}])
-        for kind, ids, helper, field in [('location', geo_ids, client.geo_target_constant_path, 'geo_target_constant'),
-                                         ('language', language_ids, client.language_constant_path, 'language_constant')]:
-            for identity in ids:
-                values = {'campaign': campaign_rn, 'negative': False, kind: {field: helper(identity)}}
-                index = len(operations)
-                operations.append(safe_create_operation('CampaignCriterionService', values))
-                checks.append({'result_index': index, 'entity_type': 'campaign_criterion', 'customer_id': cid,
-                               'campaign_result_index': 1, 'expected': {'status': 'ENABLED', 'negative': False, kind: values[kind]}})
+        # No language criterion: Google rejects them on Search campaigns from 2027-01-04.
+        for identity in geo_ids:
+            values = {'campaign': campaign_rn, 'negative': False,
+                      'location': {'geo_target_constant': client.geo_target_constant_path(identity)}}
+            index = len(operations)
+            operations.append(safe_create_operation('CampaignCriterionService', values))
+            checks.append({'result_index': index, 'entity_type': 'campaign_criterion', 'customer_id': cid,
+                           'campaign_result_index': 1,
+                           'expected': {'status': 'ENABLED', 'negative': False, 'location': values['location']}})
         details = {'effective_budget_name': name, 'daily_budget': client.from_micros(budget_micros),
                    'bidding_strategy': intent.bidding_strategy, 'strategy_parameters': params,
                    'contains_eu_political_advertising': intent.contains_eu_political_advertising,
                    'network_settings': dict(client.SEARCH_NETWORKS), 'geo_target_type_setting': dict(client.SEARCH_GEO_OPTIONS),
-                   'locations': state['locations'], 'languages': state['languages'],
+                   'locations': state['locations'],
                    'ad_groups_created': False, 'ads_created': False}
     else:
         pid = _strict_id(intent.campaign_id)

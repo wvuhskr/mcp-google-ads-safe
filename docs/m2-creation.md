@@ -8,10 +8,16 @@ check through the actual MCP connection. Other creation combinations remain vali
 ## Campaign scope
 
 `draft_campaign(campaign_name, daily_budget, bidding_strategy, geo_target_ids,
-language_ids, contains_eu_political_advertising, customer_id=None, target_cpa=None,
+contains_eu_political_advertising, customer_id=None, target_cpa=None,
 target_roas=None)` prepares one PAUSED standard Search campaign, one nonshared DAILY
-STANDARD budget, and its positive locations and languages in one atomic request. No
+STANDARD budget, and its positive locations in one atomic request. No
 ad groups, keywords or ads are bundled. No spend can begin from this call.
+
+There is no language input. [Google is retiring language targeting on Search campaigns](https://developers.google.com/google-ads/api/docs/deprecations)
+and rejects requests that set it from January 4, 2027; Search matches on the language of
+the ads and landing pages instead. A call that still sends `language_ids` is refused with
+`LANGUAGE_NOT_SUPPORTED` rather than ignored. Performance Max and Demand Gen keep their
+language input, which Google still accepts there.
 
 The caller must supply a boolean political-advertising declaration. The server maps it
 to the supported Google enum; it never assumes a declaration or requests a policy exemption.
@@ -31,9 +37,8 @@ campaign name in Google's API, so budget.name is omitted from the request. The p
 shows the effective name equal to the campaign name, and the collision scan checks it.
 Budget verification intentionally does not expect a caller-assigned suffix to survive.
 
-Each target list contains 1 to 100 unique canonical positive string IDs. All constants
-are read completely and must reconcile exactly, with locations enabled and languages
-targetable. Complete campaign and budget name populations are checked locally for exact
+The location list contains 1 to 100 unique canonical positive string IDs. All constants
+are read completely and must reconcile exactly, with locations enabled. Complete campaign and budget name populations are checked locally for exact
 collisions, without inserting user names in queries. Unrelated account rows are validated
 but excluded from the saved state comparison. Account identity, currency, time zone,
 constants and collisions are rechecked before apply. A simultaneous create can still
@@ -62,7 +67,7 @@ one GoogleAdsService request with partial_failure=False, so creation is atomic.
 
 Post-write verification uses the actual resource identities returned by Google, never
 negative placeholders. It validates all ordered identities before reading any resource,
-then checks budget settings, campaign settings and budget linkage, each ENABLED location/language,
+then checks budget settings, campaign settings and budget linkage, each ENABLED location,
 and ad-group parent/type/name/status and effective CPC when supplied. Missing, duplicate,
 wrong-customer or wrong-type results and readback mismatches return applied=True,
 verified=False, consume the draft, and require inspection before another write. A transport
@@ -70,6 +75,9 @@ failure remains an unknown outcome and cannot be retried with the same draft. Va
 acceptance is not proof that a create was applied or its readback verified.
 
 ## Evidence and remaining work
+
+The September 2026 live evidence below predates the removal of the language input. The
+current request without a language has been tested offline only.
 
 Credential-free tests cover the compiler with fake client reads and the real installed v25
 message builder with fake Google services. Tests exercise empty bidding-message selection,

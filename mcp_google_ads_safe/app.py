@@ -139,6 +139,12 @@ class _SafetyServer(_Server):
                 raise _safety_error(RailViolation(
                     'portfolio creation requires original string and target inputs without '
                     'coercing literal null', code='BAD_INPUT'))
+        # The argument was removed, and the SDK silently drops unknown arguments.
+        if name == 'draft_campaign' and 'language_ids' in arguments:
+            raise _safety_error(RailViolation(
+                'Google no longer supports language targeting on Search campaigns, so language_ids '
+                'was removed. Leave it out; Google matches on the language of your ads and landing pages.',
+                code='LANGUAGE_NOT_SUPPORTED'))
         if name == 'create_pmax_campaign':
             strings = ('campaign_name', 'asset_group_name', 'business_name', 'final_url',
                        'landscape_image_asset_id', 'square_image_asset_id', 'logo_asset_id')
