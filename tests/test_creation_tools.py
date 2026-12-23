@@ -12,15 +12,14 @@ REAL_GAQL_ALL = client.gaql_all
 @pytest.fixture
 def creation(monkeypatch, fake_client):
     state = {'account': {'id': CID, 'currency_code': 'USD', 'time_zone': 'America/New_York'},
-             'collisions': [], 'locations': [{'resource_name': 'geoTargetConstants/100', 'name': 'Example', 'status': 'ENABLED'}],
-             'languages': [{'resource_name': 'languageConstants/1000', 'name': 'English', 'targetable': True}]}
+             'collisions': [], 'locations': [{'resource_name': 'geoTargetConstants/100', 'name': 'Example', 'status': 'ENABLED'}]}
     monkeypatch.setattr(client, 'creation_state', lambda *args, **kwargs: copy.deepcopy(state))
     return state, fake_client
 
 
 def campaign(**changes):
     args = dict(campaign_name='Synthetic Search', daily_budget='10', bidding_strategy='MANUAL_CPC',
-                geo_target_ids=['100'], language_ids=['1000'], contains_eu_political_advertising=False)
+                geo_target_ids=['100'], contains_eu_political_advertising=False)
     args.update(changes)
     return tools.draft_campaign(**args)
 
@@ -29,14 +28,14 @@ def campaign(**changes):
 def test_atomic_paused_campaign(creation, strategy, message):
     result = campaign(bidding_strategy=strategy)
     plan = rails._DRAFTS[result['draft_id']].plan
-    assert [op.service for op in plan.operations] == ['CampaignBudgetService', 'CampaignService', 'CampaignCriterionService', 'CampaignCriterionService']
+    assert [op.service for op in plan.operations] == ['CampaignBudgetService', 'CampaignService', 'CampaignCriterionService']
     assert plan.operations[1].operation['create']['status'] == 'PAUSED'
     assert plan.operations[1].operation['create'][message] == {}
     assert plan.operations[0].operation['create']['explicitly_shared'] is False
     client.validate_mutation_plan(plan)
 
 
-@pytest.mark.parametrize('changes', [dict(daily_budget=True), dict(daily_budget='0'), dict(daily_budget='NaN'), dict(daily_budget='0.0000001'), dict(daily_budget='1001'), dict(campaign_name=''), dict(campaign_name='x\n'), dict(campaign_name='x'*129), dict(geo_target_ids=[]), dict(language_ids=['01']), dict(geo_target_ids=[True]), dict(geo_target_ids=['100','100']), dict(contains_eu_political_advertising=0), dict(bidding_strategy='TARGET_CPA'), dict(target_cpa='1'), dict(target_roas='2')])
+@pytest.mark.parametrize('changes', [dict(daily_budget=True), dict(daily_budget='0'), dict(daily_budget='NaN'), dict(daily_budget='0.0000001'), dict(daily_budget='1001'), dict(campaign_name=''), dict(campaign_name='x\n'), dict(campaign_name='x'*129), dict(geo_target_ids=[]), dict(geo_target_ids=['01']), dict(geo_target_ids=[True]), dict(geo_target_ids=['100','100']), dict(contains_eu_political_advertising=0), dict(bidding_strategy='TARGET_CPA'), dict(target_cpa='1'), dict(target_roas='2')])
 def test_campaign_refusals(creation, changes):
     with pytest.raises(rails.RailViolation):
         campaign(**changes)
@@ -108,7 +107,8 @@ def test_v25_oneofs_political_and_atomic_dispatch(creation, fake_gads, strategy,
     assert entity.contains_eu_political_advertising.name == client.POLITICAL_DECLARATIONS[declaration]
     assert entity.status.name == 'PAUSED'
     assert request['operations'][0].campaign_budget_operation.create.name == ''
-    assert request['operations'][3].campaign_criterion_operation.create.language.language_constant == 'languageConstants/1000'
+    targets = [op.campaign_criterion_operation.create for op in request['operations'][2:]]
+    assert [t._pb.WhichOneof('criterion') for t in targets] == ['location']
 
 
 @pytest.mark.parametrize('damage', ['forward', 'orphan', 'cross_kind', 'wrong_customer', 'duplicate', 'negative_update', 'dangling', 'extra_field', 'active', 'strategy_pair', 'empty_unknown'])
@@ -128,7 +128,7 @@ def test_later_bad_op_refuses_before_client(creation, monkeypatch, damage):
     elif damage == 'negative_update':
         ops.append(rails.MutationOp('CampaignService', {'update': {'resource_name': f'customers/{CID}/campaigns/-2', 'status': 'PAUSED'}}, ['status']))
     elif damage == 'dangling':
-        ops[3].operation['create']['campaign'] = f'customers/{CID}/campaigns/-3'
+        ops[2].operation['create']['campaign'] = f'customers/{CID}/campaigns/-3'
     elif damage == 'extra_field':
         ops[1].operation['create']['bidding_strategy_type'] = 'MANUAL_CPC'
     elif damage == 'active':
@@ -276,10 +276,28 @@ def test_group_cpc_bad_money(group_creation, amount):
         tools.create_ad_group('77', 'New', cpc_bid=amount)
 
 
-@pytest.mark.parametrize('field', ['geo_target_ids', 'language_ids'])
-def test_target_bounds(creation, field):
+def test_target_bounds(creation):
     with pytest.raises(rails.RailViolation):
-        campaign(**{field: [str(i) for i in range(1,102)]})
+        campaign(geo_target_ids=[str(i) for i in range(1,102)])
+
+
+def test_search_language_criterion_refused_before_dispatch(creation, monkeypatch):
+    # From 2027-01-04 Google errors on any language criterion written to a Search campaign.
+    calls = []
+    monkeypatch.setattr(client, 'gads', lambda *a: calls.append(a))
+    original = rails._DRAFTS[campaign()['draft_id']].plan
+    for parent in (f'customers/{CID}/campaigns/-2', f'customers/{CID}/campaigns/77'):
+        plan = copy.deepcopy(original)
+        language = rails.MutationOp('CampaignCriterionService', {'create': {
+            'campaign': parent, 'negative': False,
+            'language': {'language_constant': 'languageConstants/1000'}}}, None)
+        if parent.endswith('77'):
+            plan.operations.clear()
+            plan.post_checks.clear()
+        plan.operations.append(language)
+        with pytest.raises(rails.RailViolation):
+            client._dispatch_entity(plan, False)
+    assert calls == []
 
 
 @pytest.mark.parametrize('name', ['é'*128, 'abc\x00', 'abc\t'])

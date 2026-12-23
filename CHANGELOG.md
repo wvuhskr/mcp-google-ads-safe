@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Breaking: `draft_campaign` no longer takes `language_ids`. Google is retiring language
+  targeting on Search campaigns and rejects requests that set it from January 4, 2027, so
+  every new Search campaign would have failed. Search now matches on the language of the
+  ads and landing pages. A call that still sends `language_ids` is refused (`LANGUAGE_NOT_SUPPORTED`) rather
+  than ignored. Performance Max and Demand Gen creation are unchanged.
+
 ## 2.0.2 - 2026-12-09
 
 - `setup` now writes the full path to `uvx` into the Claude Desktop configuration it

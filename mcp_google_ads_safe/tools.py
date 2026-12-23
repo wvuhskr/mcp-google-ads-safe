@@ -622,15 +622,16 @@ def list_recommendations(customer_id: str | None = None, page_token: str | None 
 
 @mcp.tool()
 def draft_campaign(campaign_name: str, daily_budget, bidding_strategy: str,
-                   geo_target_ids: list[str], language_ids: list[str],
+                   geo_target_ids: list[str],
                    contains_eu_political_advertising: bool, customer_id: str | None = None,
                    target_cpa=None, target_roas=None) -> dict:
     """Offline tested, NOT live verified. Draft one PAUSED Search campaign and dedicated
-    daily budget with explicit locations/languages and political declaration. Money is in
-    account currency; ROAS is a ratio. No groups or ads are created. Confirm to apply."""
+    daily budget with explicit locations and political declaration. Google no longer supports
+    language targeting on Search campaigns; it matches on the language of the ads and landing
+    pages. Money is in account currency; ROAS is a ratio. No groups or ads are created. Confirm to apply."""
     return rails.creation_draft(rails.DraftCampaignIntent(
         _resolve_customer_id(customer_id), campaign_name, daily_budget, bidding_strategy,
-        geo_target_ids, language_ids, contains_eu_political_advertising, target_cpa, target_roas))
+        geo_target_ids, contains_eu_political_advertising, target_cpa, target_roas))
 
 
 @mcp.tool()

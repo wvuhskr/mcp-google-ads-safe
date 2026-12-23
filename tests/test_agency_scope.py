@@ -343,7 +343,7 @@ def test_every_kind_of_change_refuses_without_a_named_account_under_a_pick(picke
         lambda: tools.remove_entity("campaign", "1"),
         lambda: tools.pause_entity("campaign", "1", customer_id=""),
         lambda: tools.update_campaign("1", daily_budget=5),
-        lambda: tools.draft_campaign("New", 5, "MAXIMIZE_CONVERSIONS", ["2840"], ["1000"], False),
+        lambda: tools.draft_campaign("New", 5, "MAXIMIZE_CONVERSIONS", ["2840"], False),
         lambda: tools.create_portfolio_bidding_strategy("P", "TARGET_CPA", target_cpa=5),
         lambda: tools.create_pmax_campaign(
             "P", "G", 5, None, ["2840"], ["1000"], ["h"], ["l"], ["d"], "B",

@@ -33,9 +33,9 @@ def creation_reads(monkeypatch, fake_gads):
 def test_creation_state_scans_complete_and_filters_locally(creation_reads):
     _, rows, _, queries = creation_reads
     rows['campaign'] = [{'campaign': {'resource_name': f'customers/{CID}/campaigns/20', 'name': 'Unrelated', 'status': 'PAUSED'}}]
-    first = client.creation_state(CID, "O'Brien", ['100'], ['1000'])
+    first = client.creation_state(CID, "O'Brien", ['100'])
     rows['campaign'][0]['campaign']['name'] = 'Different unrelated'
-    second = client.creation_state(CID, "O'Brien", ['100'], ['1000'])
+    second = client.creation_state(CID, "O'Brien", ['100'])
     assert first == second
     assert all("O'Brien" not in query for query in queries)
     assert first['collisions'] == []
@@ -61,7 +61,7 @@ def test_malformed_name_population(creation_reads, entity, damage):
         row['resource_name'] = f'customers/{CID}/{kind}/0'
     rows[entity] = [{entity: row}] * (2 if damage == 'duplicate' else 1)
     with pytest.raises(rails.RailViolation):
-        client.creation_state(CID, 'New', ['100'], ['1000'], campaign_id='77' if entity == 'ad_group' else None)
+        client.creation_state(CID, 'New', ['100'], campaign_id='77' if entity == 'ad_group' else None)
 
 
 @pytest.mark.parametrize('entity', ['geo_target_constant', 'language_constant'])
@@ -80,7 +80,10 @@ def test_constant_reconciliation(creation_reads, entity, damage):
     else:
         row.pop('name')
     with pytest.raises(rails.RailViolation):
-        client.creation_state(CID, 'New', ['100'], ['1000'])
+        if entity == 'geo_target_constant':
+            client.creation_state(CID, 'New', ['100'])
+        else:  # still read by Performance Max and Demand Gen creation
+            client._creation_constants(CID, entity, ['1000'])
 
 
 @pytest.mark.parametrize('field,value', [('status','REMOVED'), ('status','UNKNOWN'), ('resource_name','customers/88/campaigns/77'), ('advertising_channel_type','DISPLAY'), ('advertising_channel_sub_type','SEARCH_MOBILE_APP'), ('advertising_channel_sub_type','UNKNOWN'), ('advertising_channel_sub_type',None), ('campaign_budget','customers/88/campaignBudgets/78'), ('name',None)])
@@ -94,7 +97,7 @@ def test_parent_gates(creation_reads, field, value):
 def test_account_read_refusal(creation_reads, field, value):
     creation_reads[0]['rows'][0]['customer'][field] = value
     with pytest.raises(rails.RailViolation):
-        client.creation_state(CID, 'New', ['100'], ['1000'])
+        client.creation_state(CID, 'New', ['100'])
 
 
 def test_incomplete_read_refuses(creation_reads, monkeypatch):
@@ -102,7 +105,7 @@ def test_incomplete_read_refuses(creation_reads, monkeypatch):
         raise rails.RailViolation('count does not reconcile')
     monkeypatch.setattr(client, 'gaql_all', fail)
     with pytest.raises(rails.RailViolation, match='reconcile'):
-        client.creation_state(CID, 'New', ['100'], ['1000'])
+        client.creation_state(CID, 'New', ['100'])
 
 
 def test_created_readback_real_v25_enums(fake_gads, monkeypatch):

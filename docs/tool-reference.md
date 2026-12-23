@@ -7,7 +7,8 @@ keyword work, location exclusions, and campaign schedules, plus four Milestone 2
 `list_extensions`, `get_policy_issues`, `get_conversion_actions`, and `list_recommendations`.
 The two creation tools, `draft_campaign` and `create_ad_group`, draft PAUSED Search
 campaigns and ad groups. Campaign creation includes a dedicated daily budget and explicit
-location, language and political-advertising choices. Current-source evidence is offline
+location and political-advertising choices; Google no longer supports language targeting on
+Search campaigns. Current-source evidence is offline
 only. Historical September 7, 2026 records show validation-only acceptance for all five
 campaign bidding shapes and no-bid ad-group creation, plus one applied and independently
 read-back Manual CPC campaign and explicit-CPC ad group. Smart Bidding campaign creation

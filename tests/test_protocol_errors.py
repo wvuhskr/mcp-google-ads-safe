@@ -169,3 +169,16 @@ def test_successful_read_value_is_unchanged(fake_client, monkeypatch):
     result = boundary(app.mcp, 'run_gaql', arguments)
     assert not result.model_dump(by_alias=True)['isError']
     assert json.loads(result.content[0].text) == tools.run_gaql(**arguments)
+
+
+@pytest.mark.parametrize('value', [['1000'], [], None])
+def test_draft_campaign_refuses_retired_language_ids_instead_of_ignoring(fake_client, value):
+    schema = next(t for t in asyncio.run(app.mcp.list_tools()) if t.name == 'draft_campaign').model_dump()
+    assert 'language_ids' not in json.dumps(schema)
+    result = payload(boundary(app.mcp, 'draft_campaign', {
+        'campaign_name': 'Synthetic Search', 'daily_budget': 10, 'bidding_strategy': 'MANUAL_CPC',
+        'geo_target_ids': ['100'], 'language_ids': value,
+        'contains_eu_political_advertising': False, 'customer_id': CID}))
+    assert result['code'] == 'LANGUAGE_NOT_SUPPORTED'
+    assert 'language_ids' in result['reason']
+    assert not fake_client.dispatch_calls
