@@ -147,7 +147,9 @@ Live evidence is uneven and documented per tool. All reporting and lookup tools 
 
 ## Status
 
-Version 2.0.2. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu across Python 3.12, 3.13, and 3.14 and on macOS with Python 3.14 (advisory). Windows has not been tested.
+Version 3.0.0. Published on [PyPI](https://pypi.org/project/mcp-google-ads-safe/); runs with one command. CI runs lint, the full test suite on the newest and the oldest supported MCP library, a known-vulnerability audit of dependencies, and a high-severity Bandit scan, on Ubuntu across Python 3.12, 3.13, and 3.14 and on macOS with Python 3.14 (advisory). Windows has not been tested.
+
+Upgrading from 2.x: `draft_campaign` no longer takes `language_ids`, because Google rejects language targeting on Search campaigns from January 4, 2027. Remove it from saved prompts; a call that still sends it is refused with an explanation.
 
 Upgrading from 1.x: report answers changed shape (readable rows plus `account` and `provenance` blocks; `run_gaql(raw=True)` returns the old rows), and `health_check` returns different keys. See the [changelog](CHANGELOG.md).
 
