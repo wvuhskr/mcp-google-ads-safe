@@ -41,7 +41,9 @@ jobs:
       - name: Bandit (high severity only)
         run: bandit -q -r mcp_google_ads_safe -lll
       - name: Known-vulnerability audit of installed dependencies
-        run: pip-audit --skip-editable
+        # CVE-2026-137940: Pillow ImageMath crash, no patched release as of 2026-12-23.
+        # This package never uses ImageMath. Remove once Pillow ships a fix.
+        run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
 
   oldest-mcp:
     # Proves the oldest supported MCP SDK. The matrix jobs above install the newest one.
@@ -57,4 +59,6 @@ jobs:
       - name: Test
         run: pytest -q -p no:cacheprovider
       - name: Known-vulnerability audit
-        run: pip-audit --skip-editable
+        # CVE-2026-137940: Pillow ImageMath crash, no patched release as of 2026-12-23.
+        # This package never uses ImageMath. Remove once Pillow ships a fix.
+        run: pip-audit --skip-editable --ignore-vuln CVE-2026-137940
